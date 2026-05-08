@@ -7,7 +7,7 @@
 #include "json.hpp"
 #include "JsonRepository.h"
 
-// ── Console helpers ───────────────────────────────────────────────────────────
+// -- Console helpers ----------------------------------------------------------
 
 static void clearInput() {
     std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
@@ -57,7 +57,7 @@ static int64_t promptId() {
     return id;
 }
 
-// ── User entity ───────────────────────────────────────────────────────────────
+// -- User entity --------------------------------------------------------------
 
 struct User {
     int64_t     id    = 0;
@@ -105,7 +105,7 @@ struct User {
     }
 };
 
-// ── Product entity ────────────────────────────────────────────────────────────
+// -- Product entity -----------------------------------------------------------
 
 struct Product {
     int64_t     id    = 0;
@@ -153,7 +153,7 @@ struct Product {
     }
 };
 
-// ── User submenu ──────────────────────────────────────────────────────────────
+// -- User submenu -------------------------------------------------------------
 
 void userMenu() {
     JsonRepository<User> repo("users.json");
@@ -282,7 +282,7 @@ void userMenu() {
     }
 }
 
-// ── Product submenu ───────────────────────────────────────────────────────────
+// -- Product submenu ----------------------------------------------------------
 
 void productMenu() {
     JsonRepository<Product> repo("products.json");
@@ -410,7 +410,7 @@ void productMenu() {
     }
 }
 
-// ── Entry point ───────────────────────────────────────────────────────────────
+// -- Entry point --------------------------------------------------------------
 
 int main() {
     while (true) {

@@ -9,6 +9,7 @@
 #include <fstream>
 #include <functional>
 
+// Lightweight JSON value: null | bool | number (double) | string | array | object
 class JsonValue {
 public:
     using Null   = std::monostate;
@@ -45,6 +46,7 @@ public:
     const Object& getObject() const { return std::get<Object>(v_); }
     Object&       getObject()       { return std::get<Object>(v_); }
 
+    // Object key access - creates Object if currently null
     JsonValue& operator[](const std::string& key) {
         if (isNull()) v_ = Object{};
         return std::get<Object>(v_)[key];
@@ -57,6 +59,7 @@ public:
         return std::get<Object>(v_).count(key) > 0;
     }
 
+    // Array index access
     JsonValue&       operator[](size_t idx)       { return std::get<Array>(v_)[idx]; }
     const JsonValue& operator[](size_t idx) const { return std::get<Array>(v_)[idx]; }
 
@@ -66,10 +69,13 @@ public:
         return 0;
     }
 
+    // Push to array - creates Array if currently null
     void push_back(const JsonValue& val) {
         if (isNull()) v_ = Array{};
         std::get<Array>(v_).push_back(val);
     }
+
+    // -- Parse ----------------------------------------------------------------
 
     static JsonValue parse(const std::string& text) {
         size_t i = 0;
@@ -85,6 +91,9 @@ public:
         return parse(content);
     }
 
+    // -- Stringify ------------------------------------------------------------
+
+    // indent < 0 -> compact; indent >= 0 -> pretty with that many spaces per level
     std::string stringify(int indent = -1) const {
         std::ostringstream ss;
         toStream(ss, indent, 0);
@@ -101,12 +110,14 @@ public:
 private:
     std::variant<Null, Bool, Number, String, Array, Object> v_;
 
+    // -- Parser helpers -------------------------------------------------------
+
     static void skipWS(const std::string& s, size_t& i) {
         while (i < s.size() && std::isspace(static_cast<unsigned char>(s[i]))) ++i;
     }
 
     static std::string parseString(const std::string& s, size_t& i) {
-        ++i;
+        ++i; // skip opening '"'
         std::string result;
         while (i < s.size() && s[i] != '"') {
             if (s[i] == '\\') {
@@ -127,7 +138,7 @@ private:
             }
             ++i;
         }
-        ++i;
+        ++i; // skip closing '"'
         return result;
     }
 
@@ -148,7 +159,7 @@ private:
     }
 
     static Array parseArray(const std::string& s, size_t& i) {
-        ++i;
+        ++i; // skip '['
         Array arr;
         skipWS(s, i);
         if (i < s.size() && s[i] == ']') { ++i; return arr; }
@@ -163,7 +174,7 @@ private:
     }
 
     static Object parseObject(const std::string& s, size_t& i) {
-        ++i;
+        ++i; // skip '{'
         Object obj;
         skipWS(s, i);
         if (i < s.size() && s[i] == '}') { ++i; return obj; }
@@ -171,7 +182,7 @@ private:
             skipWS(s, i);
             auto key = parseString(s, i);
             skipWS(s, i);
-            ++i;
+            ++i; // skip ':'
             skipWS(s, i);
             obj[key] = parseValue(s, i);
             skipWS(s, i);
@@ -185,6 +196,7 @@ private:
     static JsonValue parseValue(const std::string& s, size_t& i) {
         skipWS(s, i);
         if (i >= s.size()) throw std::runtime_error("Unexpected end of JSON");
+
         char c = s[i];
         if (c == '"') return JsonValue(parseString(s, i));
         if (c == '{') return JsonValue(parseObject(s, i));
@@ -194,8 +206,11 @@ private:
         if (c == 'n' && s.compare(i, 4, "null")  == 0) { i += 4; return JsonValue();      }
         if (c == '-' || std::isdigit(static_cast<unsigned char>(c)))
             return JsonValue(parseNumber(s, i));
+
         throw std::runtime_error(std::string("Unexpected character: ") + c);
     }
+
+    // -- Stringifier helper ---------------------------------------------------
 
     void toStream(std::ostringstream& ss, int indent, int depth) const {
         auto newline = [&](int d) {
@@ -204,6 +219,7 @@ private:
                 ss << std::string(static_cast<size_t>(indent * d), ' ');
             }
         };
+
         if (isNull())   { ss << "null"; return; }
         if (isBool())   { ss << (getBool() ? "true" : "false"); return; }
         if (isNumber()) {

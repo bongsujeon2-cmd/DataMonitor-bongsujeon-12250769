@@ -27,6 +27,8 @@ public:
         load();
     }
 
+    // -- Create ---------------------------------------------------------------
+
     int64_t create(T entity) {
         int64_t id = nextId_++;
         entity.setId(id);
@@ -34,6 +36,8 @@ public:
         save();
         return id;
     }
+
+    // -- Read -----------------------------------------------------------------
 
     std::vector<T> readAll() const {
         std::vector<T> result;
@@ -56,6 +60,8 @@ public:
         return result;
     }
 
+    // -- Update ---------------------------------------------------------------
+
     bool update(const T& entity) {
         auto it = store_.find(entity.getId());
         if (it == store_.end()) return false;
@@ -63,6 +69,8 @@ public:
         save();
         return true;
     }
+
+    // -- Delete ---------------------------------------------------------------
 
     bool remove(int64_t id) {
         if (!store_.erase(id)) return false;
@@ -80,8 +88,10 @@ private:
     void load() {
         JsonValue root = JsonValue::parseFile(filePath_);
         if (root.isNull()) return;
+
         if (root.contains("nextId"))
             nextId_ = root.at("nextId").getInt();
+
         if (root.contains("entities") && root.at("entities").isArray()) {
             for (const auto& item : root.at("entities").getArray()) {
                 T entity = T::fromJson(item);
@@ -93,10 +103,12 @@ private:
     void save() const {
         JsonValue root;
         root["nextId"] = JsonValue(nextId_);
+
         JsonValue arr;
         for (const auto& [id, e] : store_)
             arr.push_back(e.toJson());
         root["entities"] = arr;
+
         root.saveToFile(filePath_);
     }
 };
